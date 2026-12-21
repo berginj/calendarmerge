@@ -1,8 +1,30 @@
-# calendarmerge
+# CalendarMerge
 
-`calendarmerge` is an Azure Functions v4 service that merges multiple source ICS feeds into one published ICS file in Azure Blob Storage.
+CalendarMerge is a self-hosted, privacy-aware service for families and teams that need one calendar from several sports, school, and personal calendar subscriptions. It runs on Azure Functions, merges standard ICS/iCalendar feeds, and publishes sanitized full and games-only calendars to Azure Blob Storage.
 
-After each successful merge, it also publishes a read-only Schedule-X calendar viewer backed by JSON feeds for both the full calendar and the games-only view. Published events retain full location details but strip attendee and direct contact fields from the public outputs.
+After each successful merge, it also publishes a read-only Schedule-X viewer backed by JSON feeds. Public events retain their location details but strip attendees, organizers, contacts, descriptions, and direct contact fields.
+
+> [!IMPORTANT]
+> Calendar subscription URLs often contain bearer tokens and should be treated like passwords. Do not post real feed URLs in issues, logs, screenshots, public prompts, or example configuration.
+
+CalendarMerge is not affiliated with GameChanger, TeamSnap, SportsEngine, LeagueApps, TeamSideline, or the other providers named in this repository. Provider support means that CalendarMerge can consume a calendar subscription URL obtained through the provider's documented UI; it does not imply a first-party API integration or partnership.
+
+## Available Today
+
+- Authenticated React management UI with single and bulk feed entry
+- Defensive ICS fetching, parsing, merge, duplicate flagging, and games-only filtering
+- Sanitized ICS and Schedule-X JSON publication
+- Healthy, degraded, and failed operational states with last-known-good preservation
+- Reschedule, cancellation, feed-count, and stale-calendar monitoring
+- Configurable scheduled refresh plus an authenticated manual refresh
+
+## Ingest Automation
+
+The **Add Calendars** workflow can now preview and commit a reviewed JSON manifest in one batch, or accept a short-lived direct handoff that stages only. [BROWSER_AGENT_INGEST.md](BROWSER_AGENT_INGEST.md) includes the copyable browser-agent prompt: sign in yourself, explicitly authorize a browser context, and let the agent find eligible teams, confirm names, and collect links from documented official flows. It cannot access arbitrary browser sessions; LeagueApps remains manual. An administrator still reviews and activates selected feeds.
+
+An agent is not hosted by CalendarMerge. Use a browser-enabled agent you trust and explicitly grant it access to the relevant browser context; CalendarMerge does not discover browser sessions on its own.
+
+`RESEARCH_PROMPT.md` is a maintainer checklist for public provider research; it is not intended for collecting real user feed URLs.
 
 ## Features
 
@@ -36,6 +58,21 @@ After each successful merge, it also publishes a read-only Schedule-X calendar v
 - Feed event count monitoring (alerts for 0-event conditions)
 - Potential duplicate flagging (same summary + date)
 - LeagueApps reschedule marker handling
+
+## Provider Support
+
+CalendarMerge does not depend on provider-specific APIs. It accepts user-authorized ICS subscription URLs and processes them as untrusted external input.
+
+| Provider | Evidence | Current handling |
+| --- | --- | --- |
+| GameChanger | Official calendar sync instructions | User copies the documented subscription link; role permissions can affect whether practices are included. |
+| TeamSnap | Official team schedule subscription instructions | User copies the link from **Schedule -> Settings -> Sync Calendar / Export**. |
+| SportsEngine | Official **Sync Schedule -> Other Calendar -> Copy** instructions | User copies the documented subscription link. |
+| LeagueApps | Official calendar sync instructions | Manual link collection only; LeagueApps terms prohibit automated tools from accessing, uploading, or downloading content. |
+| TeamSideline | Official organization/division/team subscription instructions | User copies the subscription link; season and roster scope can affect availability. |
+| Other ICS providers | User-provided feed | Accepted as generic ICS; provider-specific behavior is not guaranteed. |
+
+See [PLATFORM_INTEGRATION_NOTES.md](PLATFORM_INTEGRATION_NOTES.md) for evidence, unknowns, and operator recommendations.
 
 ## Architecture
 
@@ -156,6 +193,8 @@ Navigate to: `https://<storage-account>.z13.web.core.windows.net/manage/`
 - Delete feeds (soft delete)
 - Changes take effect on next refresh (automatic or manual)
 
+New feed creation validates the request and URL syntax before storage. Changing an existing feed URL additionally fetches and parses the feed before accepting the update. A newly created feed receives its first fetch/parse validation during refresh.
+
 ### Adding Multiple Calendar Feeds
 
 In `/manage/`, sign in with your admin access code. If this is the first setup, the **Add Calendars** panel opens automatically; you can also open **Feeds** and choose **Add Calendars**.
@@ -180,8 +219,8 @@ Provider link locations:
 
 - **GameChanger:** in the mobile app, open the team, tap the gear icon, choose the schedule sync/calendar integration option, then copy or send yourself the webcal/iCal subscription link. Official help: <https://help.gc.com/hc/en-us/articles/115005457626-Integrating-Your-Personal-Calendar>
 - **SportsEngine:** in the mobile app, open **Schedules** or the team **Schedule** and tap **Subscribe**. If that only opens Apple/Google Calendar, use the web flow: **Sync Schedule** -> **Other Calendar** -> **Copy**. Official help: <https://help.sportsengine.com/en/articles/8317530-how-to-subscribe-to-a-team-calendar-from-the-mobile-app> and <https://help.sportsengine.com/en/articles/6311504-how-to-sync-your-team-schedule-to-a-calendar-application>
-- **TeamSnap:** open the team schedule and use the calendar export/subscribe option to copy the iCal feed URL. Official help: <https://helpme.teamsnap.com/article/1245-subscribe-to-a-team-schedule>
-- **TeamSideline:** open the organization calendar or division game schedule, click **Subscribe**, then copy the calendar URL. Official help: <https://support.teamsideline.com/hc/en-us/articles/201151987-How-to-add-your-Organization-Site-Calendar-or-a-Division-game-schedule-to-your-Google-Calendar>
+- **TeamSnap:** on the web, open the team schedule, choose **Settings** -> **Sync Calendar / Export**, then copy the calendar link. Official help: <https://helpme-admin.teamsnap.com/article/2858-subscribe-to-a-team-schedule>
+- **TeamSideline:** open the organization calendar or division game schedule, click **Subscribe**, then copy the calendar URL. Official help: <https://support.teamsideline.com/hc/en-us/articles/201151987-How-to-subscribe-to-a-TeamSideline-calendar-in-Google-Calendar-and-on-Android>
 - **Google Calendar:** open calendar settings, select **Integrate calendar**, then copy **Secret address in iCal format**. Official help: <https://support.google.com/calendar/answer/37648>
 
 Setup checklist for non-technical users:
@@ -228,8 +267,8 @@ func start
 
 Local endpoints:
 
-- `GET http://localhost:7071/api/status`
-- `POST http://localhost:7071/api/refresh`
+- `GET http://localhost:7071/api/status` - public health summary
+- `POST http://localhost:7071/api/refresh` - requires an authenticated admin session and CSRF header
 
 ## Provision Azure
 

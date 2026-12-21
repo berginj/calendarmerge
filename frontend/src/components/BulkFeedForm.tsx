@@ -4,57 +4,12 @@ import { CalendarPlus, ExternalLink, Info, ListPlus } from 'lucide-react';
 import Button from './ui/Button';
 import { BulkFeedCreateResult, NewSourceFeedInput } from '../types';
 import { parseBulkFeedInput } from '../lib/feedInput';
-
-interface ProviderGuide {
-  name: string;
-  steps: string;
-  mobileHandoff: string;
-  linkLabel: string;
-  helpUrl: string;
-}
+import { PROVIDER_GUIDES } from '../lib/providerGuides';
 
 interface BulkFeedFormProps {
   onSubmit: (feeds: NewSourceFeedInput[]) => Promise<BulkFeedCreateResult>;
   onCancel: () => void;
 }
-
-const PROVIDER_GUIDES: ProviderGuide[] = [
-  {
-    name: 'GameChanger',
-    steps: 'In the mobile app, open the team, tap the gear icon, choose Schedule Sync, then use the copy or send-link option.',
-    mobileHandoff: 'If the link only appears on your phone, text or email it to yourself, or copy it on the same device and paste it here.',
-    linkLabel: 'GameChanger calendar sync help',
-    helpUrl: 'https://help.gc.com/hc/en-us/articles/115005457626-Integrating-Your-Personal-Calendar',
-  },
-  {
-    name: 'SportsEngine',
-    steps: 'In the mobile app, open Schedules or a team Schedule and tap Subscribe. On the web, use Sync Schedule, choose Other Calendar, then copy the link.',
-    mobileHandoff: 'If SportsEngine opens Apple or Google Calendar instead of showing a URL, use the web Sync Schedule flow to copy the Other Calendar link.',
-    linkLabel: 'SportsEngine calendar help',
-    helpUrl: 'https://help.sportsengine.com/en/articles/6311504-how-to-sync-your-team-schedule-to-a-calendar-application',
-  },
-  {
-    name: 'TeamSnap',
-    steps: 'Open the team schedule, choose the calendar export or subscribe option, then copy the iCal feed URL.',
-    mobileHandoff: 'Paste the copied link directly here, or send it from your phone to the device where this setup page is open.',
-    linkLabel: 'TeamSnap calendar help',
-    helpUrl: 'https://helpme.teamsnap.com/article/1245-subscribe-to-a-team-schedule',
-  },
-  {
-    name: 'TeamSideline',
-    steps: 'Open the organization calendar or division game schedule, click Subscribe, then copy the calendar URL.',
-    mobileHandoff: 'TeamSideline often works from a browser, so copying from your phone browser or desktop browser should both work.',
-    linkLabel: 'TeamSideline calendar help',
-    helpUrl: 'https://support.teamsideline.com/hc/en-us/articles/201151987-How-to-add-your-Organization-Site-Calendar-or-a-Division-game-schedule-to-your-Google-Calendar',
-  },
-  {
-    name: 'Google Calendar',
-    steps: 'Open calendar settings, select Integrate calendar, then copy the Secret address in iCal format.',
-    mobileHandoff: 'Use the iCal secret address, not the normal share link or browser URL.',
-    linkLabel: 'Google iCal address help',
-    helpUrl: 'https://support.google.com/calendar/answer/37648',
-  },
-];
 
 const EXAMPLE_INPUT = `Parker GameChanger | webcal://example.gc.com/team-calendar.ics
 Conner SportsEngine, https://example.sportsengine.com/team_schedule.ics
@@ -158,7 +113,7 @@ export default function BulkFeedForm({ onSubmit, onCancel }: BulkFeedFormProps) 
         <section className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
           {PROVIDER_GUIDES.map((guide) => (
             <div key={guide.name} className="rounded-lg border border-slate-200 bg-white p-4">
-              <h3 className="font-semibold text-slate-900">{guide.name}</h3>
+              <h3 className="font-semibold text-slate-900">{guide.name}{guide.automation === 'manual' ? ' (manual only)' : ''}</h3>
               <p className="mt-1 text-sm text-slate-600">{guide.steps}</p>
               <p className="mt-2 text-xs text-slate-500">{guide.mobileHandoff}</p>
               <a

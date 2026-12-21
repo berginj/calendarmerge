@@ -127,32 +127,20 @@ https://YOUR_FUNCTION_APP.azurewebsites.net/api/status
 ### Add a Calendar Feed
 
 **Via UI:**
-1. Go to feed management UI
-2. Click "Add New Feed"
-3. Enter name and ICS URL
-4. Click "Add Feed"
+1. Go to the feed management UI.
+2. Sign in with the configured admin access code.
+3. Open **Feeds** and choose **Add Calendars**.
+4. Paste one or more calendar subscription URLs, one per line.
+5. Review the parsed names and URLs, then choose **Add Calendars**.
 
-**Via API:**
-```bash
-curl -X POST https://YOUR_FUNCTION_APP.azurewebsites.net/api/feeds \
-  -H "Content-Type: application/json" \
-  -d '{"name":"My Calendar","url":"https://example.com/calendar.ics"}'
-```
+> [!IMPORTANT]
+> Calendar subscription URLs often contain bearer tokens. Treat them like passwords and do not paste real links into public issues, logs, screenshots, or prompts.
+
+Protected API writes use the same HttpOnly admin session and CSRF protection as the management UI. Use the UI unless you intentionally implement the complete session-cookie and CSRF flow in your API client.
 
 ### Trigger Manual Refresh
 
-```bash
-# Get function key
-REFRESH_KEY=$(az functionapp keys list \
-  --resource-group YOUR_RESOURCE_GROUP \
-  --name YOUR_FUNCTION_APP \
-  --query "functionKeys.default" \
-  --output tsv)
-
-# Trigger refresh
-curl -X POST "https://YOUR_FUNCTION_APP.azurewebsites.net/api/refresh" \
-  -H "x-functions-key: $REFRESH_KEY"
-```
+Use **Refresh now** in the signed-in management UI. The endpoint requires the admin session cookie and CSRF header and applies a durable 30-second cooldown after successful or partial refreshes.
 
 ### Check Service Status
 
@@ -229,7 +217,7 @@ az role assignment list --assignee YOUR_APP_ID
 
 - **Full GitHub Setup:** [GITHUB_DEPLOYMENT.md](GITHUB_DEPLOYMENT.md)
 - **Full README:** [README.md](README.md)
-- **Implementation Plan:** [.claude/plans/buzzing-petting-feather.md](.claude/plans/buzzing-petting-feather.md)
+- **Safe browser-agent feed collection:** [BROWSER_AGENT_INGEST.md](BROWSER_AGENT_INGEST.md)
 
 ---
 

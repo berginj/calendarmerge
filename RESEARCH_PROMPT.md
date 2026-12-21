@@ -1,6 +1,8 @@
-# Sports Platform Calendar Integration - Research Prompt
+# Sports Platform Calendar Integration - Maintainer Research Prompt
 
-Use this prompt with Claude or another AI assistant to research sports management platforms and their calendar feeds.
+This is a maintainer checklist for researching public provider documentation. For a copyable prompt to collect authorized subscription links with a browser agent, use [BROWSER_AGENT_INGEST.md](BROWSER_AGENT_INGEST.md).
+
+Do not ask a user to share a real subscription URL, credentials, cookies, headers, or a downloaded feed. Real URLs can act as bearer secrets and expose family schedules and locations. Use synthetic examples and mask all tokens, identifiers, locations, attendee data, and contact details in any fixture.
 
 ---
 
@@ -28,7 +30,7 @@ For each platform, please research and document:
 #### 1. **Calendar Feed Access**
 - How do users export/subscribe to calendars?
 - Is there a public ICS feed URL?
-- Example URL format (with placeholders): `https://example.com/feeds/{teamId}/calendar.ics`
+- If an official source documents a URL format, cite it; use placeholders such as `https://example.com/feeds/{teamId}/calendar.ics` only for synthetic examples.
 - Is the feed URL visible in the UI? Where?
 - Can feeds be bookmarked/shared?
 
@@ -94,7 +96,7 @@ For each platform, please research and document:
 - API documentation links
 - Developer portal or signup process
 - Official integrations or partnerships?
-- Is there an unofficial/reverse-engineered API?
+- Do not reverse engineer or recommend undocumented APIs, hidden endpoints, or automated account access. Record an officially documented API only when one exists.
 
 #### 9. **Subscription/Pricing Impact**
 - Does calendar export require paid subscription?
@@ -102,9 +104,9 @@ For each platform, please research and document:
 - Free tier limitations?
 
 #### 10. **Real-World Examples**
-- If possible, provide example feed URLs (anonymized/sanitized)
-- Screenshots of where users find feed URLs
-- Sample ICS content showing their format
+- Provide synthetic example feed URLs only; never request real ones.
+- For screenshots, use official documentation screenshots or redact all URLs and private data.
+- Use synthetic ICS content showing their format; never request a real downloaded feed.
 - Links to documentation or help articles
 
 ### Output Format
@@ -191,33 +193,21 @@ What we should implement to support this platform well
 
 ## How to Use This Research
 
-Once you've gathered this information:
+Record source-backed findings in `PLATFORM_INTEGRATION_NOTES.md` with the official URL and verification date. Separate documented behavior from CalendarMerge recommendations and explicitly mark unknowns.
 
-1. Create a new file: `PLATFORM_INTEGRATION_NOTES.md`
-2. Paste your research findings
-3. Return to Claude Code and say: "I've completed the platform research, see PLATFORM_INTEGRATION_NOTES.md"
-4. I'll review and implement platform-specific handling based on your findings
+Do not ask users to share real subscription URLs or downloaded feeds. If a feed fixture is required for testing, create a synthetic ICS fixture or require thorough sanitization before it enters the repository or an AI conversation.
 
 ---
 
 ## Quick Start (If You Have GameChanger Access)
 
-If you already use GameChanger, the fastest way to help:
-
-1. Log into your GameChanger account
-2. Navigate to your team's schedule
-3. Look for "Export" or "Subscribe" options
-4. Copy the ICS feed URL (if visible)
-5. Download a sample .ics file
-6. Share the URL pattern and file content (with sensitive info redacted)
-
-Even just a sample ICS file will help us understand their format!
+Use only public official documentation or the safe workflow in [BROWSER_AGENT_INGEST.md](BROWSER_AGENT_INGEST.md). Do not submit real feed URLs, account information, or downloaded feed contents to this repository or a maintainer conversation.
 
 ---
 
 ## Example Output (Template)
 
-Here's what good research output looks like:
+The following is an illustrative synthetic example, not a verified URL, token, or polling claim:
 
 ```markdown
 # GameChanger
@@ -226,23 +216,17 @@ Here's what good research output looks like:
 Mobile-first baseball/softball scoring and team management app. Focus on game streaming and stats tracking, with scheduling as secondary feature.
 
 ## Calendar Feed Access
-- Available from: Team Schedule → Share → "Subscribe in Calendar App"
-- Public feed URL: https://gc.com/teams/{teamId}/schedule.ics?token={token}
-- Token appears to be long-lived (>1 year)
-- URL visible in share sheet, copyable
+- Official help documents calendar sync and copying/sending a calendar link.
+- Exact URL format and token lifetime: unknown.
+- Never record or infer a production URL pattern from a user's bearer link.
 
 ## Authentication
-- URL token-based: ?token=abc123xyz...
-- Token embedded in URL, no separate auth
-- Tokens appear to be tied to team+season
-- No expiration observed in community discussions
-- No rate limit on token generation
+- The official documentation does not define the feed's authentication or token lifecycle.
+- Treat the complete subscription URL as a bearer secret.
 
 ## Rate Limits
-- Not officially documented
-- Community reports: No throttling observed with hourly polls
-- One report of 429 errors with 5-minute polling
-- **Recommendation: Poll every 15-30 minutes**
+- Documented limit: not found.
+- CalendarMerge recommendation: use the application's conservative configured cadence and do not present it as a provider guarantee.
 
 [etc...]
 ```

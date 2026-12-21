@@ -542,6 +542,7 @@ function App() {
                 onDelete={handleDelete}
                 onDeleteMany={handleDeleteMany}
                 onCreateMany={handleCreateMany}
+                onImported={loadFeeds}
                 setError={setError}
                 toast={toast}
               />

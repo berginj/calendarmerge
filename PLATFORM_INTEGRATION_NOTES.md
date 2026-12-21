@@ -1,5 +1,11 @@
 # PLATFORM_INTEGRATION_NOTES.md
 
+**Evidence reviewed:** 2026-12-21
+
+This document separates official provider statements from CalendarMerge implementation recommendations. A listed provider is not an official integration or partnership. Unless an official source says otherwise, exact feed URL formats, token lifetimes, rate limits, HTTP caching behavior, and event lifecycle semantics remain unknown.
+
+Calendar subscription URLs can be bearer secrets that reveal family schedules and locations. Never include real links in issues, logs, screenshots, prompts, or sample data.
+
 ## Purpose
 
 This document captures current research on calendar-feed behavior for youth sports and athletics platforms. The goal is to guide implementation of a calendar merge service that aggregates multiple ICS/iCalendar feeds into a unified family calendar.
@@ -68,6 +74,20 @@ Use these principles:
 - Treat feed data as eventually consistent.
 - Treat each source feed as independently unreliable.
 - Degrade gracefully when one feed fails.
+
+### Browser-Agent Boundary
+
+A browser-capable agent may guide an already authenticated user to a provider's documented calendar subscription control and prepare a local import manifest. It must not request or store passwords or MFA codes, inspect private network calls, scrape unrelated content, bypass access controls, or activate feeds without human review.
+
+GameChanger's terms prohibit sharing a password with a third-party service so that service can access the account. LeagueApps' terms state that automated tools may not access, upload, or download content. For LeagueApps, automation must stop at official instructions and let the user copy the subscription link manually.
+
+### Provider Guide Maintenance
+
+The management UI reads `frontend/src/lib/providerGuides.ts`. Each entry records its official help URL, last verification date, and `guided` or `manual` mode. The corresponding tests check that every entry has a valid HTTPS URL and date, and that LeagueApps stays manual.
+
+Before a release, recheck each official link and terms, then update `verifiedAt` only after verification. If a flow changes, update the guide steps and corresponding README links. If a provider restricts automated access or a link cannot be verified, set it to `manual` and explain the limitation in the UI. Do not mark a provider as supported merely because a generic ICS URL could work.
+
+Batch onboarding: ask the user to sign in directly and explicitly authorize a browser context, discover eligible teams across supported providers in that context, confirm team names, collect links through official flows, and report unresolved/permission-locked/manual teams. Do not treat an open tab as blanket consent.
 
 ---
 
@@ -609,6 +629,8 @@ LeagueApps supports Apple Calendar/iCal, Google Calendar, Copy Link, and mobile 
 ## Authentication
 
 LeagueApps documents copying a subscription link but does not specify token format, expiration, or whether the feed is accessible without authentication after link generation.
+
+LeagueApps' Terms of Service state that automated tools may not be used to access, upload, or download content. CalendarMerge should accept a subscription link the user copied through the official UI, but must not advertise autonomous LeagueApps browser extraction.
 
 ## Rate Limits
 
@@ -1243,9 +1265,12 @@ The system should work well even when the platform gives only a basic ICS feed a
 # Source References
 
 - GameChanger calendar integration: https://help.gc.com/hc/en-us/articles/115005457626-Integrating-Your-Personal-Calendar
-- TeamSnap subscribe to team schedule: https://helpme.teamsnap.com/article/1245-subscribe-to-a-team-schedule
+- GameChanger terms: https://gc.com/terms
+- TeamSnap subscribe to team schedule: https://helpme-admin.teamsnap.com/article/2858-subscribe-to-a-team-schedule
+- TeamSnap terms: https://www.teamsnap.com/terms
 - SportsEngine iCal feed: https://help.sportsengine.com/en/articles/6307106-how-to-subscribe-to-an-ical-feed
 - LeagueApps calendar sync: https://support.leagueapps.com/hc/en-us/articles/360039381354-Calendar-Sync
+- LeagueApps terms: https://leagueapps.com/terms/
 - TeamLinkt calendar subscription: https://help.teamlinkt.com/en/articles/4938653-subscribe-to-your-teamlinkt-calendar
 - SportsConnect scheduler calendar export: https://stacksports.my.site.com/helpcenter/s/article/SportConnectSupportClubProduct228184787HowtoExportaSchedulerCalendartoGoogleOutlookiCal
 - ArbiterSports school iCal feed: https://arbitersportshelp.zendesk.com/hc/en-us/articles/19923868714893-Subscribing-to-iCal-Feed-Schools

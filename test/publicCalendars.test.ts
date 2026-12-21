@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { parseIcsCalendar } from "../src/lib/ics";
 import { buildPublicCalendarArtifacts, toPublicEvent } from "../src/lib/publicCalendars";
@@ -13,6 +13,15 @@ function source(id: string, name = id): SourceFeedConfig {
 }
 
 describe("public calendar artifacts", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-05-12T12:00:00Z"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("removes attendee and organizer details from public calendar output", () => {
     const event = parseIcsCalendar(
       `BEGIN:VCALENDAR

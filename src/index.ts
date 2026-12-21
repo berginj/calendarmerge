@@ -3,6 +3,7 @@ import "./functions/adminSession";
 import "./functions/diagnostic";
 import "./functions/feedCreate";
 import "./functions/feedDelete";
+import "./functions/feedImports";
 import "./functions/feedsList";
 import "./functions/feedUpdate";
 import "./functions/gameFilterPreview";

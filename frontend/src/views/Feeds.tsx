@@ -20,6 +20,7 @@ import { RefreshCw, Plus, MoreVertical, Edit, Trash, Search, CheckCircle, AlertT
 import { BulkFeedCreateResult, NewSourceFeedInput, SourceFeedConfig } from '../types';
 import FeedForm from '../components/FeedForm';
 import BulkFeedForm from '../components/BulkFeedForm';
+import FeedImport from '../components/FeedImport';
 import { clsx } from 'clsx';
 
 interface EnhancedFeedsProps {
@@ -37,6 +38,7 @@ interface EnhancedFeedsProps {
   onDelete: (feedId: string) => Promise<void>;
   onDeleteMany: (feedIds: string[]) => Promise<void>;
   onCreateMany: (feeds: NewSourceFeedInput[]) => Promise<BulkFeedCreateResult>;
+  onImported?: () => Promise<void>;
   setError: (error: string | null) => void;
   toast: {
     success: (title: string, description?: string) => string;
@@ -76,6 +78,7 @@ export default function Feeds({
   onDelete,
   onDeleteMany,
   onCreateMany,
+  onImported,
   setError,
   toast,
 }: EnhancedFeedsProps) {
@@ -484,6 +487,7 @@ export default function Feeds({
               onSubmit={handleCreateMany}
               onCancel={() => setShowForm(false)}
             />
+            <FeedImport onDone={() => { setSetupCompleted(true); void onImported?.(); }} />
           </CardContent>
         </Card>
       )}

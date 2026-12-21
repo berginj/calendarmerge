@@ -68,6 +68,13 @@ export function verifyCsrfHeader(request: HttpRequest): boolean {
   return request.headers.get("x-requested-with") === "XMLHttpRequest";
 }
 
+export function adminSessionIdentity(request: HttpRequest, config: AppConfig): string | undefined {
+  if (!verifyAdminSession(request, config)) return undefined;
+  const cookie = request.headers.get("cookie") ?? request.headers.get("Cookie") ?? "";
+  const token = readCookie(cookie, ADMIN_SESSION_COOKIE_NAME);
+  return token ? createHash("sha256").update(token).digest("hex") : undefined;
+}
+
 export function buildAdminUnauthorizedResponse(requestId: string, message = "Admin session required"): HttpResponseInit {
   return toHttpResponse(
     createErrorResponse(requestId, ERROR_CODES.UNAUTHORIZED, message),
