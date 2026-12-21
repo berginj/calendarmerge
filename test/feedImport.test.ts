@@ -85,4 +85,37 @@ describe("feed import manifest", () => {
     const stage = await importHandler("stage", deps)(request(fixture(), {}, { cookie: "", authorization: `Bearer ${token}` }), context);
     expect(stage.status).toBe(401);
   });
+  it("validates unresolved teams separately without allowing secret fields or messages", () => {
+    const unresolved = { clientRef: "missing", name: "Team B", provider: "leagueapps", scope: "team", reason: "manual-required" };
+    expect(validateManifest({ ...fixture(), feeds: [], unresolved: [unresolved] }).valid).toBe(true);
+    expect(validateManifest({ ...fixture(), feeds: [] }).valid).toBe(false);
+    expect(validateManifest({ ...fixture(), unresolved: [{ ...unresolved, clientRef: "team-1" }] }).valid).toBe(false);
+    expect(validateManifest({ ...fixture(), unresolved: [{ ...unresolved, url: "https://secret.example" }] }).valid).toBe(false);
+    expect(validateManifest({ ...fixture(), unresolved: [{ ...unresolved, message: "Bearer secret" }] }).valid).toBe(false);
+    expect(validateManifest({ ...fixture(), unresolved: [{ ...unresolved, message: "https://secret.example" }] }).valid).toBe(false);
+  });
+  it("flags duplicate URLs in the batch and matching names without dropping or exposing links", async () => {
+    const deps = setup();
+    const feeds = [fixture().feeds[0], { ...fixture().feeds[0], clientRef: "two" }, { ...fixture().feeds[0], clientRef: "three", url: "https://example.com/other.ics" }];
+    const response = await importHandler("preview", deps)(request({ ...fixture(), feeds }), context);
+    const data = (response.jsonBody as { data: { candidates: Array<{ status: string; warnings?: string[]; url?: string }> } }).data;
+    expect(data.candidates.map((candidate) => candidate.status)).toEqual(["ready", "duplicate", "warning"]);
+    expect(data.candidates[2].warnings?.[0]).toMatch(/same team name/i);
+    expect(data.candidates.every((candidate) => !("url" in candidate))).toBe(true);
+    expect(deps.validate).toHaveBeenCalledTimes(2);
+  });
+  it("stages unresolved-only manifests and keeps them separate from candidates", async () => {
+    const deps = setup();
+    const issued = await importHandler("handoff", deps)(request({}), context);
+    const token = (issued.jsonBody as { data: { token: string } }).data.token;
+    const unresolved = [{ clientRef: "missing", name: "Team B", provider: "leagueapps", scope: "team", reason: "manual-required" }];
+    const stage = await importHandler("stage", deps)(request({ ...fixture(), feeds: [], unresolved }, {}, { cookie: "", authorization: `Bearer ${token}` }), context);
+    const id = (stage.jsonBody as { data: { importId: string } }).data.importId;
+    expect(stage.status).toBe(200);
+    expect((stage.jsonBody as { data: { candidates: unknown[]; unresolved: unknown[] } }).data).toMatchObject({ candidates: [], unresolved });
+    const get = await importHandler("get", deps)(request(undefined, { importId: id }), context);
+    expect((get.jsonBody as { data: { unresolved: unknown[] } }).data.unresolved).toEqual(unresolved);
+    expect(deps.created).toHaveLength(0);
+    expect(deps.validate).not.toHaveBeenCalled();
+  });
 });

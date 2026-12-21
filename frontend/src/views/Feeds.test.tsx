@@ -134,6 +134,8 @@ describe('Feeds', () => {
       expect(screen.getByRole('heading', { name: /add calendar feeds/i })).toBeInTheDocument();
     });
     expect(screen.getByText('Setup checklist')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copy agent prompt' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Import steps' })).toBeInTheDocument();
   });
 
   it('shows a setup landing instead of disabled feed tools before sign-in', () => {

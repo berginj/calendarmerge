@@ -4,7 +4,7 @@ import { adminSessionIdentity, buildAdminUnauthorizedResponse, verifyCsrfHeader 
 import { createErrorResponse, createPartialSuccessResponse, createSuccessResponse, ERROR_CODES, toHttpResponse } from "../lib/api-types";
 import { getConfig } from "../lib/config";
 import { validateFeed } from "../lib/feedValidation";
-import { HANDOFF_TTL_MS, hashSecret, IMPORT_TTL_MS, newHandoffToken, publicCandidates, TableImportStore, validateCommit, validateManifest, validateManifestRequestSize, type FeedImport, type ImportCandidate, type ImportHandoff, type ImportStore } from "../lib/feedImport";
+import { HANDOFF_TTL_MS, hashSecret, IMPORT_TTL_MS, newHandoffToken, publicCandidates, TableImportStore, validateCommit, validateManifest, validateManifestRequestSize, type FeedImport, type ImportCandidate, type ImportHandoff, type ImportStore, type UnresolvedFeed } from "../lib/feedImport";
 import { parseJsonObjectRequest, validationErrorResponse } from "../lib/httpValidation";
 import { createLogger } from "../lib/log";
 import { TableStore } from "../lib/tableStore";
@@ -42,7 +42,7 @@ export function importHandler(action: "preview" | "commit" | "handoff" | "stage"
         if (!id || !/^[a-f0-9-]{36}$/.test(id)) return toHttpResponse(createErrorResponse(requestId, ERROR_CODES.NOT_FOUND, "Import not found."));
         const record = await store.get(id);
         if (!record || record.owner !== owner || Date.parse(record.expiresAt) <= Date.now()) return toHttpResponse(createErrorResponse(requestId, ERROR_CODES.NOT_FOUND, "Import not found or expired."));
-        return toHttpResponse(createSuccessResponse(requestId, { importId: record.id, expiresAt: record.expiresAt, candidates: publicCandidates(record), committed: record.committed ?? false }));
+        return toHttpResponse(createSuccessResponse(requestId, { importId: record.id, expiresAt: record.expiresAt, candidates: publicCandidates(record), unresolved: record.unresolved ?? [], committed: Boolean(record.commitOutcome), ...(record.commitOutcome ? { commitOutcome: record.commitOutcome } : {}) }));
       }
       if (action === "handoff" && owner) {
         const token = newHandoffToken();
@@ -83,17 +83,17 @@ export function importHandler(action: "preview" | "commit" | "handoff" | "stage"
         if (!parsed.valid) return validationErrorResponse(requestId, parsed.message, parsed.errors, parsed.code);
         const checked = validateManifest(parsed.data);
         if (!checked.valid) return validationErrorResponse(requestId, "Invalid manifest", checked.errors);
-        const record = await previewImport(checked.data.feeds, handoff.owner, deps, config, logger);
+        const record = await previewImport(checked.data.feeds, handoff.owner, deps, config, logger, checked.data.unresolved);
         const fresh = await store.getHandoff(tokenHash);
         if (!fresh || fresh.importId || Date.parse(fresh.expiresAt) <= Date.now()) return buildAdminUnauthorizedResponse(requestId, "Handoff expired or already used");
+        await store.put(record);
         if (store.claimHandoff) {
           if (!await store.claimHandoff(tokenHash, record.id)) return buildAdminUnauthorizedResponse(requestId, "Handoff expired or already used");
         } else {
           await store.putHandoff({ ...handoff, importId: record.id });
         }
-        await store.put(record);
         logger.info("feed_import_staged", { requestId, count: record.candidates.length });
-        return toHttpResponse(createSuccessResponse(requestId, { importId: record.id, expiresAt: record.expiresAt, candidates: publicCandidates(record) }));
+        return toHttpResponse(createSuccessResponse(requestId, { importId: record.id, expiresAt: record.expiresAt, candidates: publicCandidates(record), unresolved: record.unresolved ?? [] }));
       }
       if (action === "preview" && owner) {
         if (!validateManifestRequestSize(request)) return toHttpResponse(createErrorResponse(requestId, ERROR_CODES.VALIDATION_ERROR, "Manifest is too large."));
@@ -101,10 +101,10 @@ export function importHandler(action: "preview" | "commit" | "handoff" | "stage"
         if (!parsed.valid) return validationErrorResponse(requestId, parsed.message, parsed.errors, parsed.code);
         const checked = validateManifest(parsed.data);
         if (!checked.valid) return validationErrorResponse(requestId, "Invalid manifest", checked.errors);
-        const record = await previewImport(checked.data.feeds, owner, deps, config, logger);
+        const record = await previewImport(checked.data.feeds, owner, deps, config, logger, checked.data.unresolved);
         await store.put(record);
         logger.info("feed_import_previewed", { requestId, count: record.candidates.length });
-        return toHttpResponse(createSuccessResponse(requestId, { importId: record.id, expiresAt: record.expiresAt, candidates: publicCandidates(record) }));
+        return toHttpResponse(createSuccessResponse(requestId, { importId: record.id, expiresAt: record.expiresAt, candidates: publicCandidates(record), unresolved: record.unresolved ?? [] }));
       }
       if (action === "commit" && owner) {
         const id = request.params.importId;
@@ -151,23 +151,28 @@ export function importHandler(action: "preview" | "commit" | "handoff" | "stage"
   };
 }
 
-async function previewImport(feeds: Array<{ clientRef: string; name: string; url: string; provider?: string; scope?: string }>, owner: string, deps: Dependencies, config: AppConfig, logger: ReturnType<typeof createLogger>): Promise<FeedImport> {
+async function previewImport(feeds: Array<{ clientRef: string; name: string; url: string; provider?: string; scope?: string }>, owner: string, deps: Dependencies, config: AppConfig, logger: ReturnType<typeof createLogger>, unresolved?: UnresolvedFeed[]): Promise<FeedImport> {
   const existing = await deps.feeds(config).listFeeds("default", { includeDisabled: true });
   const urls = new Set(existing.map((feed) => normalizeFeedUrl(feed.url)));
+  const names = new Map<string, string>();
   const candidates: ImportCandidate[] = [];
   for (const feed of feeds) {
     const candidate: ImportCandidate = { ...feed, provider: feed.provider as ImportCandidate["provider"], scope: feed.scope as ImportCandidate["scope"], status: "ready" };
-    if (urls.has(feed.url)) { candidate.status = "duplicate"; candidate.message = "This subscription already exists."; candidates.push(candidate); continue; }
+    if (urls.has(feed.url)) { candidate.status = "duplicate"; candidate.message = "This subscription already exists in CalendarMerge or earlier in this batch."; candidates.push(candidate); continue; }
+    urls.add(feed.url);
+    const name = feed.name.toLocaleLowerCase();
+    if (names.has(name) && names.get(name) !== feed.url) { candidate.status = "warning"; candidate.warnings = ["Another calendar in this batch has the same team name but a different subscription URL. Confirm this is intentional."]; }
+    names.set(name, feed.url);
     const source: SourceFeedConfig = { id: feed.clientRef, name: feed.name, url: feed.url };
     const validation = await deps.validate(source, config, logger);
     candidate.eventCount = validation.eventCount;
     candidate.detectedPlatform = validation.detectedPlatform;
     candidate.eventDateRange = validation.eventDateRange;
     if (!validation.valid) { candidate.status = "invalid"; candidate.message = "Could not fetch or parse a valid ICS calendar."; }
-    else if (validation.warnings?.length) { candidate.status = "warning"; candidate.warnings = validation.warnings; }
+    else if (validation.warnings?.length) { candidate.status = "warning"; candidate.warnings = [...(candidate.warnings ?? []), ...validation.warnings]; }
     candidates.push(candidate);
   }
-  return { id: generateId(), owner, expiresAt: new Date(Date.now() + IMPORT_TTL_MS).toISOString(), candidates };
+  return { id: generateId(), owner, expiresAt: new Date(Date.now() + IMPORT_TTL_MS).toISOString(), candidates, ...(unresolved?.length ? { unresolved } : {}) };
 }
 
 app.http("feedImportPreview", { route: "feed-imports/preview", methods: ["POST"], authLevel: "anonymous", handler: importHandler("preview") });

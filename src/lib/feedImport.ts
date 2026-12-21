@@ -13,6 +13,7 @@ export const IMPORT_TTL_MS = 15 * 60 * 1000;
 export const HANDOFF_TTL_MS = 10 * 60 * 1000;
 export const PROVIDERS = ["gamechanger", "teamsnap", "sportsengine", "leagueapps", "teamsideline", "teamlinkt", "sportsconnect", "arbitersports", "google", "unknown"] as const;
 export const SCOPES = ["team", "person", "organization", "division", "combined", "unknown"] as const;
+export const UNRESOLVED_REASONS = ["manual-required", "permission-locked", "unavailable", "not-found", "ambiguous", "other"] as const;
 
 export interface ImportFeed {
   clientRef: string;
@@ -22,7 +23,8 @@ export interface ImportFeed {
   scope?: typeof SCOPES[number];
 }
 
-export interface FeedManifest { schemaVersion: typeof IMPORT_SCHEMA; generatedAt: string; feeds: ImportFeed[] }
+export interface UnresolvedFeed { clientRef: string; name: string; provider?: typeof PROVIDERS[number]; scope?: typeof SCOPES[number]; reason: typeof UNRESOLVED_REASONS[number]; message?: string }
+export interface FeedManifest { schemaVersion: typeof IMPORT_SCHEMA; generatedAt: string; feeds: ImportFeed[]; unresolved?: UnresolvedFeed[] }
 export interface ImportCandidate extends ImportFeed {
   status: "ready" | "warning" | "duplicate" | "invalid";
   message?: string;
@@ -36,6 +38,7 @@ export interface FeedImport {
   owner: string;
   expiresAt: string;
   candidates: ImportCandidate[];
+  unresolved?: UnresolvedFeed[];
   committed?: boolean;
   commitOutcome?: { created: string[]; failed: string[] };
 }
@@ -52,24 +55,34 @@ export function validateManifest(input: unknown): ValidationResult<FeedManifest>
   if (!input || typeof input !== "object" || Array.isArray(input)) return invalid({ body: ["Manifest must be an object."] });
   const root = input as Record<string, unknown>;
   if (Buffer.byteLength(JSON.stringify(input), "utf8") > IMPORT_MAX_BYTES) fieldError(errors, "body", `Manifest exceeds ${IMPORT_MAX_BYTES} bytes.`);
-  for (const key of Object.keys(root)) if (!["schemaVersion", "generatedAt", "feeds"].includes(key)) fieldError(errors, key, "Unknown manifest field.");
+  for (const key of Object.keys(root)) if (!["schemaVersion", "generatedAt", "feeds", "unresolved"].includes(key)) fieldError(errors, key, "Unknown manifest field.");
   if (root.schemaVersion !== IMPORT_SCHEMA) fieldError(errors, "schemaVersion", "Unsupported manifest schema version.");
   if (typeof root.generatedAt !== "string" || !/^\d{4}-\d{2}-\d{2}T/.test(root.generatedAt) || !Number.isFinite(Date.parse(root.generatedAt))) fieldError(errors, "generatedAt", "Use an ISO-8601 timestamp.");
-  if (!Array.isArray(root.feeds) || root.feeds.length < 1 || root.feeds.length > IMPORT_MAX_FEEDS) fieldError(errors, "feeds", `Provide between 1 and ${IMPORT_MAX_FEEDS} feeds.`);
+  if (!Array.isArray(root.feeds) || root.feeds.length > IMPORT_MAX_FEEDS) fieldError(errors, "feeds", `Provide an array of at most ${IMPORT_MAX_FEEDS} feeds.`);
+  if (Array.isArray(root.feeds) && root.unresolved === undefined && !root.feeds.length) fieldError(errors, "feeds", "Provide at least one feed or unresolved team.");
+  if (root.unresolved !== undefined && (!Array.isArray(root.unresolved) || root.unresolved.length > IMPORT_MAX_FEEDS)) fieldError(errors, "unresolved", `Provide an array of at most ${IMPORT_MAX_FEEDS} unresolved teams.`);
+  if (Array.isArray(root.feeds) && Array.isArray(root.unresolved) && root.feeds.length + root.unresolved.length > IMPORT_MAX_FEEDS) fieldError(errors, "body", `Provide at most ${IMPORT_MAX_FEEDS} total entries.`);
+  if (Array.isArray(root.feeds) && Array.isArray(root.unresolved) && !root.feeds.length && !root.unresolved.length) fieldError(errors, "feeds", "Provide at least one feed or unresolved team.");
   const feeds: ImportFeed[] = [];
+  const unresolved: UnresolvedFeed[] = [];
   const refs = new Set<string>();
-  const urls = new Set<string>();
-  if (Array.isArray(root.feeds)) root.feeds.slice(0, IMPORT_MAX_FEEDS).forEach((item: unknown, index: number) => {
-    const path = `feeds.${index}`;
-    if (!item || typeof item !== "object" || Array.isArray(item)) { fieldError(errors, path, "Feed must be an object."); return; }
-    const row = item as Record<string, unknown>;
-    for (const key of Object.keys(row)) if (!["clientRef", "name", "url", "provider", "scope"].includes(key)) fieldError(errors, `${path}.${key}`, "Unknown feed field.");
+  const validateIdentity = (row: Record<string, unknown>, path: string) => {
     const ref = typeof row.clientRef === "string" ? row.clientRef.trim() : "";
     const name = typeof row.name === "string" ? row.name.trim() : "";
     if (!/^[A-Za-z0-9_-]{1,64}$/.test(ref)) fieldError(errors, `${path}.clientRef`, "Use 1–64 letters, numbers, dashes or underscores.");
     if (refs.has(ref)) fieldError(errors, `${path}.clientRef`, "Feed reference must be unique.");
     refs.add(ref);
-    if (!name || name.length > 100) fieldError(errors, `${path}.name`, "Use a name between 1 and 100 characters.");
+    if (!name || name.length > 100 || /[a-z][a-z0-9+.-]*:\/\//i.test(name)) fieldError(errors, `${path}.name`, "Use a name between 1 and 100 characters without URLs.");
+    if (row.provider !== undefined && !PROVIDERS.includes(row.provider as typeof PROVIDERS[number])) fieldError(errors, `${path}.provider`, "Unknown provider.");
+    if (row.scope !== undefined && !SCOPES.includes(row.scope as typeof SCOPES[number])) fieldError(errors, `${path}.scope`, "Unknown scope.");
+    return { clientRef: ref, name, provider: row.provider as ImportFeed["provider"], scope: row.scope as ImportFeed["scope"] };
+  };
+  if (Array.isArray(root.feeds)) root.feeds.slice(0, IMPORT_MAX_FEEDS).forEach((item: unknown, index: number) => {
+    const path = `feeds.${index}`;
+    if (!item || typeof item !== "object" || Array.isArray(item)) { fieldError(errors, path, "Feed must be an object."); return; }
+    const row = item as Record<string, unknown>;
+    for (const key of Object.keys(row)) if (!["clientRef", "name", "url", "provider", "scope"].includes(key)) fieldError(errors, `${path}.${key}`, "Unknown feed field.");
+    const identity = validateIdentity(row, path);
     let url = "";
     if (typeof row.url !== "string" || row.url.length > 2048) fieldError(errors, `${path}.url`, "Use a calendar URL of at most 2048 characters.");
     else {
@@ -77,16 +90,22 @@ export function validateManifest(input: unknown): ValidationResult<FeedManifest>
         url = normalizeFeedUrl(row.url);
         const parsed = new URL(url);
         if (parsed.username || parsed.password) throw new Error("URL credentials are not allowed.");
-        if (urls.has(url)) fieldError(errors, `${path}.url`, "Feed URL is duplicated within the manifest.");
-        urls.add(url);
       } catch { fieldError(errors, `${path}.url`, "Use a valid public HTTP(S) or webcal URL without embedded credentials."); }
     }
-    if (row.provider !== undefined && !PROVIDERS.includes(row.provider as typeof PROVIDERS[number])) fieldError(errors, `${path}.provider`, "Unknown provider.");
-    if (row.scope !== undefined && !SCOPES.includes(row.scope as typeof SCOPES[number])) fieldError(errors, `${path}.scope`, "Unknown scope.");
-    feeds.push({ clientRef: ref, name, url, provider: row.provider as ImportFeed["provider"], scope: row.scope as ImportFeed["scope"] });
+    feeds.push({ ...identity, url });
+  });
+  if (Array.isArray(root.unresolved)) root.unresolved.slice(0, IMPORT_MAX_FEEDS).forEach((item: unknown, index: number) => {
+    const path = `unresolved.${index}`;
+    if (!item || typeof item !== "object" || Array.isArray(item)) { fieldError(errors, path, "Unresolved team must be an object."); return; }
+    const row = item as Record<string, unknown>;
+    for (const key of Object.keys(row)) if (!["clientRef", "name", "provider", "scope", "reason", "message"].includes(key)) fieldError(errors, `${path}.${key}`, "Unknown unresolved field.");
+    const identity = validateIdentity(row, path);
+    if (!UNRESOLVED_REASONS.includes(row.reason as typeof UNRESOLVED_REASONS[number])) fieldError(errors, `${path}.reason`, "Unknown unresolved reason.");
+    if (row.message !== undefined && (typeof row.message !== "string" || row.message.length > 200 || /[a-z][a-z0-9+.-]*:\/\/|\bbearer\s/i.test(row.message))) fieldError(errors, `${path}.message`, "Use a short message without URLs or tokens.");
+    unresolved.push({ ...identity, reason: row.reason as UnresolvedFeed["reason"], ...(typeof row.message === "string" ? { message: row.message } : {}) });
   });
   if (Object.keys(errors).length) return invalid(errors);
-  return valid({ schemaVersion: IMPORT_SCHEMA, generatedAt: root.generatedAt as string, feeds });
+  return valid({ schemaVersion: IMPORT_SCHEMA, generatedAt: root.generatedAt as string, feeds, ...(unresolved.length ? { unresolved } : {}) });
 }
 
 export function validateManifestRequestSize(request: { headers: { get(name: string): string | null } }): boolean {

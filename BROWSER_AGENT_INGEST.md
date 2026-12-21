@@ -2,7 +2,7 @@
 
 Use the prompt below with a trusted browser-capable agent to reduce the manual work of locating calendar subscription links. Prefer an agent that operates locally or has data-handling terms you accept: calendar subscription URLs can be bearer secrets that reveal family schedules and locations.
 
-This workflow prepares a reviewed local manifest only. It does not authorize an agent to keep provider credentials, scrape private data, use undocumented APIs, or activate feeds in CalendarMerge.
+This workflow prepares a reviewed manifest only. It does not authorize an agent to keep provider credentials, scrape private data, use undocumented APIs, or activate feeds in CalendarMerge. The management UI provides a **Copy agent prompt** button; no external link is required.
 
 ## Copyable Prompt
 
@@ -41,26 +41,39 @@ Create a local UTF-8 JSON file named calendarmerge-feeds.json using this structu
       "url": "https://subscription-url",
       "scope": "team"
     }
+  ],
+  "unresolved": [
+    {
+      "clientRef": "team-2",
+      "name": "Confirmed team name",
+      "provider": "leagueapps",
+      "scope": "team",
+      "reason": "manual-required",
+      "message": "Collect this link manually."
+    }
   ]
 }
 
-Do not include account IDs, source page URLs, cookies, headers, credentials, raw page data, event contents, or notes copied from the provider. Before saving, show me only the calendar names, providers, scopes, unresolved teams, and manual-only providers for confirmation; mask the subscription URLs. Never represent open tabs as consent to unrelated data.
+Unresolved reason is one of: manual-required, permission-locked, unavailable, not-found, ambiguous, other. It is optional and has no URL field. Its message, if present, must be short and cannot include a URL or token. Use unique clientRef values across feeds and unresolved teams. If there are no found feeds, include at least one unresolved team; at most 50 total entries are allowed.
+
+Do not include account IDs, source page URLs, cookies, headers, credentials, raw page data, event contents, or notes copied from the provider. Before saving or staging, show me only the calendar names, providers, scopes, unresolved teams, and manual-only providers for confirmation; mask the subscription URLs. Never represent open tabs as consent to unrelated data.
 ```
 
 ## Manifest Contract
 
 - `schemaVersion` must be exactly `calendarmerge.feed-import.v1`.
 - `generatedAt` is an ISO-8601 timestamp.
-- `feeds` contains 1 to 50 entries.
-- `clientRef` is unique within the manifest.
+- `feeds` contains 0 to 50 entries; when empty, `unresolved` must contain at least one entry. Combined entries cannot exceed 50.
+- `clientRef` is unique across both `feeds` and `unresolved`.
 - `name` is a user-confirmed display name from 1 to 100 characters.
 - `url` is a direct `https://`, `http://`, or `webcal://` calendar subscription URL. `webcal://` is normalized to `https://`.
 - `provider` and `scope` use only the values shown in the prompt.
 - Unknown fields are not allowed. This prevents accidental inclusion of cookies, headers, credentials, page content, or personal data.
+- Optional `unresolved` entries record `clientRef`, `name`, optional `provider`/`scope`, a `reason`, and an optional short `message` (at most 200 characters; no URLs or bearer tokens). These entries are never activated.
 
 Allowed `provider` values: `gamechanger`, `teamsnap`, `sportsengine`, `leagueapps`, `teamsideline`, `teamlinkt`, `sportsconnect`, `arbitersports`, `google`, `unknown`. Allowed `scope` values: `team`, `person`, `organization`, `division`, `combined`, `unknown`. Choose one literal value per field.
 
-Upload this manifest in **Feeds -> Add Calendars -> Collect all teams in one batch**. The UI returns a masked review, lets you select feeds, and commits only your selection. For direct handoff, create a token in the UI and provide it only to your authorized agent; the agent must POST the manifest to `/api/feed-imports/stage` with `Authorization: Bearer <token>` and return only the import ID. The open UI automatically checks for a staged import and displays it for review; entering the ID manually is an optional fallback. The token cannot read feeds or activate imports.
+Upload this manifest in **Feeds -> Add Calendars -> Collect all teams in one batch**. The UI returns a masked review, lets you select feeds, and commits only your selection. For direct handoff, choose **Create direct handoff**, then **Copy direct handoff instructions** and provide the complete generated instructions only to your authorized agent. The instructions include the exact staging destination and token; users do not assemble them or copy an import ID. The open UI checks automatically and displays staged imports for review; manual ID entry is an optional fallback. The agent must report only "Staged for review in CalendarMerge" after success, never a token or URL. The token cannot read feeds or activate imports. If it stops, ask it for unfinished teams only and resume without repeating completed teams; if the handoff expires, create a new one or upload the local manifest.
 
 ## Automation Boundary
 
@@ -87,8 +100,8 @@ The proposed import workflow is intentionally staged:
 
 1. An authenticated administrator uploads the manifest.
 2. CalendarMerge validates the schema, normalizes URLs, checks duplicates, fetches and parses each ICS feed, and masks URLs in the preview.
-3. The administrator reviews `ready`, `warning`, `duplicate`, and `invalid` results.
-4. CalendarMerge creates only explicitly selected feeds and triggers one refresh after the batch.
+3. The administrator reviews `ready`, `warning`, `duplicate`, `invalid`, and separately reported `unresolved` teams. Repeated URLs are marked duplicate; matching names with different URLs are warnings, never silently suppressed.
+4. CalendarMerge creates only explicitly selected feeds and triggers one refresh after each successful batch. **Add all ready calendars** excludes warnings and problem entries; warnings require explicit acknowledgement. Partial failures can be retried without re-adding successful feeds.
 
 A direct handoff issues a short-lived, hashed, revocable, single-use token that can stage a manifest but cannot read existing feeds or commit changes. Human review remains mandatory.
 

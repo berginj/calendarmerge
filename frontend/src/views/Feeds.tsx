@@ -20,7 +20,7 @@ import { RefreshCw, Plus, MoreVertical, Edit, Trash, Search, CheckCircle, AlertT
 import { BulkFeedCreateResult, NewSourceFeedInput, SourceFeedConfig } from '../types';
 import FeedForm from '../components/FeedForm';
 import BulkFeedForm from '../components/BulkFeedForm';
-import FeedImport from '../components/FeedImport';
+import FeedImport from '../components/GuidedFeedImport';
 import { clsx } from 'clsx';
 
 interface EnhancedFeedsProps {
