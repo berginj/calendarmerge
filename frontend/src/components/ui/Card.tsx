@@ -9,7 +9,7 @@ export function Card({ className, variant = 'default', children, ...props }: Car
   return (
     <div
       className={clsx(
-        'bg-white rounded-lg overflow-hidden',
+        'bg-white rounded-xl overflow-hidden',
         {
           'shadow-sm border border-slate-200': variant === 'default',
           'border-2 border-slate-300': variant === 'outlined',

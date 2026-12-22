@@ -113,6 +113,11 @@ describe('Feeds', () => {
       'href',
       'https://example.com/very/long/calendar.ics?token=secret',
     );
+    expect(screen.getByRole('checkbox', { name: 'Select School Calendar' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Actions for School Calendar' })).toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: 'Search feeds' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'All 2' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Healthy 2' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('uses plain-language bulk actions after selecting feeds', async () => {
@@ -134,8 +139,15 @@ describe('Feeds', () => {
       expect(screen.getByRole('heading', { name: /add calendar feeds/i })).toBeInTheDocument();
     });
     expect(screen.getByText('Setup checklist')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Copy agent prompt' })).toBeInTheDocument();
-    expect(screen.getByRole('list', { name: 'Import steps' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Setup steps' })).toHaveTextContent('1Paste2Review3Subscribe');
+    expect(screen.getByText('Provider help and examples').closest('details')).not.toHaveAttribute('open');
+    const agent = screen.getByText('Use a browser agent instead (optional)').closest('details');
+    expect(agent).not.toHaveAttribute('open');
+    expect(screen.getByRole('button', { name: 'Copy agent prompt' }).closest('details')).toBe(agent);
+    await userEvent.setup().click(screen.getByText('Use a browser agent instead (optional)'));
+    expect(agent).toHaveAttribute('open');
+    expect(screen.getByRole('button', { name: 'Copy agent prompt' })).toBeVisible();
+    expect(screen.getByRole('list', { name: 'Import steps' })).toBeVisible();
   });
 
   it('shows a setup landing instead of disabled feed tools before sign-in', () => {

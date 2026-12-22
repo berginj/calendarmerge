@@ -13,8 +13,8 @@ export default function ServiceHealthBanner({ hasAdminSession = false }: Service
 
   if (isLoading) {
     return (
-      <div className="bg-slate-50 border-b border-slate-200 px-6 py-3">
-        <div className="flex items-center gap-3 text-slate-600">
+      <div className="service-health bg-slate-50">
+        <div className="service-health-inner flex items-center gap-3 text-slate-600">
           <Loader2 className="h-5 w-5 animate-spin" />
           <span className="text-sm">Loading service status...</span>
         </div>
@@ -24,8 +24,8 @@ export default function ServiceHealthBanner({ hasAdminSession = false }: Service
 
   if (error || !status) {
     return (
-      <div className="bg-slate-50 border-b border-slate-200 px-6 py-3">
-        <div className="flex items-center gap-3 text-slate-600">
+      <div className="service-health bg-slate-50">
+        <div className="service-health-inner flex items-center gap-3 text-slate-600">
           <AlertTriangle className="h-5 w-5" />
           <span className="text-sm">Unable to load service status</span>
         </div>
@@ -62,8 +62,8 @@ export default function ServiceHealthBanner({ hasAdminSession = false }: Service
   const visibleReasons = showAllReasons ? reasons : reasons.slice(0, 2);
 
   return (
-    <div className={clsx('border-b border-slate-200 px-6 py-4', bgColor)} role="status" aria-live="polite">
-      <div className="flex items-center justify-between max-w-7xl mx-auto">
+    <div className={clsx('service-health', bgColor)} role="status" aria-live="polite">
+      <div className="service-health-inner flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           {getIcon()}
 
@@ -72,7 +72,7 @@ export default function ServiceHealthBanner({ hasAdminSession = false }: Service
               Service {operationalState.charAt(0).toUpperCase() + operationalState.slice(1)}
             </div>
 
-            <div className="flex items-center gap-3 text-xs text-slate-600">
+            <div className="service-health-details flex items-center text-xs text-slate-600">
               <span>Last refresh: {timeAgo(status.lastAttemptedRefresh)}</span>
               <span>•</span>
               <span>{status.mergedEventCount} events</span>
@@ -83,7 +83,7 @@ export default function ServiceHealthBanner({ hasAdminSession = false }: Service
         </div>
 
         {reasons.length > 0 && (
-          <div className="flex flex-col items-end gap-1">
+          <div className="service-health-reasons flex flex-col items-end gap-1">
             {visibleReasons.map((reason, index) => (
               <span key={index} className="text-xs text-slate-600">
                 {reason}

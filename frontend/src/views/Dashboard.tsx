@@ -45,8 +45,12 @@ export default function Dashboard({ hasAdminSession = false }: DashboardProps) {
 
   return (
     <div className="space-y-8">
+      <div className="dashboard-intro">
+        <h2>Calendar overview</h2>
+        <p>See what is published and how your calendar feeds are doing.</p>
+      </div>
       {/* Hero Metrics */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="dashboard-metrics grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard
           icon={<Calendar className="h-6 w-6" />}
           label="Total Events"

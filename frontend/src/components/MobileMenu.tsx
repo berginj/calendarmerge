@@ -1,4 +1,4 @@
-import { Dialog, DialogContent } from './ui/Dialog';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/Dialog';
 import { LayoutDashboard, Rss, Bell, Settings as SettingsIcon, Search, X } from 'lucide-react';
 import { clsx } from 'clsx';
 
@@ -22,7 +22,7 @@ export default function MobileMenu({ open, onClose, currentView, onViewChange }:
       <DialogContent className="sm:max-w-md">
         <div className="p-6">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-semibold text-slate-900">Navigation</h2>
+            <DialogTitle>Navigation</DialogTitle>
             <button
               onClick={onClose}
               className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
@@ -31,10 +31,12 @@ export default function MobileMenu({ open, onClose, currentView, onViewChange }:
               <X className="h-5 w-5" />
             </button>
           </div>
+          <DialogDescription className="sr-only">Choose a management view.</DialogDescription>
 
           <nav className="space-y-2">
             <button
               onClick={() => handleViewChange('dashboard')}
+              aria-current={currentView === 'dashboard' ? 'page' : undefined}
               className={clsx(
                 'w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-colors',
                 currentView === 'dashboard'
@@ -48,6 +50,7 @@ export default function MobileMenu({ open, onClose, currentView, onViewChange }:
 
             <button
               onClick={() => handleViewChange('feeds')}
+              aria-current={currentView === 'feeds' ? 'page' : undefined}
               className={clsx(
                 'w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-colors',
                 currentView === 'feeds'
@@ -61,6 +64,7 @@ export default function MobileMenu({ open, onClose, currentView, onViewChange }:
 
             <button
               onClick={() => handleViewChange('insights')}
+              aria-current={currentView === 'insights' ? 'page' : undefined}
               className={clsx(
                 'w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-colors',
                 currentView === 'insights'
@@ -74,6 +78,7 @@ export default function MobileMenu({ open, onClose, currentView, onViewChange }:
 
             <button
               onClick={() => handleViewChange('changes')}
+              aria-current={currentView === 'changes' ? 'page' : undefined}
               className={clsx(
                 'w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-colors',
                 currentView === 'changes'
@@ -87,6 +92,7 @@ export default function MobileMenu({ open, onClose, currentView, onViewChange }:
 
             <button
               onClick={() => handleViewChange('settings')}
+              aria-current={currentView === 'settings' ? 'page' : undefined}
               className={clsx(
                 'w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-colors',
                 currentView === 'settings'

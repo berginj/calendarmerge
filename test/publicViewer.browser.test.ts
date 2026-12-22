@@ -10,7 +10,7 @@ const browserPath = findBrowser();
 const canRunBrowserSmoke = Boolean(browserPath) && process.platform !== "win32";
 
 describe("public Schedule-X viewer static UX", () => {
-  it("keeps next events prominent on mobile and exposes a jump to the full calendar", () => {
+  it("puts the calendar before next events on mobile and exposes a jump to the full calendar", () => {
     const html = readFileSync("public/index.html", "utf8");
 
     expect(html).toContain('id="next-events"');
@@ -19,7 +19,8 @@ describe("public Schedule-X viewer static UX", () => {
     expect(html).toContain('href="#calendar"');
     expect(html).toContain("function renderNextEvents()");
     expect(html).toContain("function focusEvent(eventId)");
-    expect(html).toMatch(/@media \(max-width: 640px\)[\s\S]*?\.panel\s*{[\s\S]*?order:\s*-1;/);
+    expect(html.indexOf('<section class="calendar-frame"')).toBeLessThan(html.indexOf('<aside class="panel">'));
+    expect(html).not.toMatch(/@media \(max-width: 640px\)[\s\S]*?\.panel\s*{[\s\S]*?order:\s*-1;/);
     expect(html).toMatch(/@media \(max-width: 640px\)[\s\S]*?#calendar\s*{[\s\S]*?min-height:\s*420px;/);
   });
 });

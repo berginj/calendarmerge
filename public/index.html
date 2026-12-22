@@ -1,6 +1,13 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <!--
+    THESIS: The calendar itself leads; upcoming events support it instead of hiding it.
+    OWN-WORLD: Warm paper, quiet cream surfaces, deep green ink and the existing teal accent.
+    STORY: Families can switch between all events and games, inspect details and subscribe.
+    FIRST VIEWPORT: A compact introduction and controls precede the calendar, even on phones.
+    FORM: A calendar-first reading surface; upcoming events follow, with a short jump link.
+    -->
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
@@ -19,16 +26,16 @@
     <style>
       :root {
         color-scheme: light;
-        --paper: #f4efe4;
-        --surface: rgba(255, 250, 239, 0.96);
-        --surface-strong: #fff9ee;
-        --ink: #1f2937;
-        --muted: #5b6577;
-        --line: rgba(120, 95, 52, 0.18);
+        --paper: #f7f4ee;
+        --surface: #fffcf7;
+        --surface-strong: var(--surface);
+        --ink: #28332d;
+        --muted: #56584f;
+        --line: #e3ded3;
         --accent: #0f766e;
         --accent-strong: #115e59;
-        --shadow: 0 24px 80px rgba(64, 48, 23, 0.12);
-        font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+        --shadow: 0 8px 25px rgba(60, 53, 36, 0.06);
+        font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
       }
 
       * {
@@ -39,10 +46,7 @@
         margin: 0;
         min-height: 100vh;
         color: var(--ink);
-        background:
-          radial-gradient(circle at top left, rgba(15, 118, 110, 0.1), transparent 28rem),
-          radial-gradient(circle at bottom right, rgba(202, 138, 4, 0.12), transparent 24rem),
-          linear-gradient(180deg, #f8f3e8 0%, #efe6d4 100%);
+        background: var(--paper);
       }
 
       .shell {
@@ -55,17 +59,15 @@
         margin-bottom: 1rem;
         padding: 1.25rem;
         border: 1px solid var(--line);
-        border-radius: 1.5rem;
-        background: linear-gradient(135deg, rgba(255, 249, 238, 0.96), rgba(249, 242, 226, 0.9));
+        border-radius: 0.9rem;
+        background: var(--surface);
         box-shadow: var(--shadow);
       }
 
-      .eyebrow {
-        margin: 0 0 0.5rem;
-        font-size: 0.8rem;
-        font-weight: 700;
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
+      .public-context {
+        margin: 0.65rem 0 0;
+        font-size: 0.85rem;
+        font-weight: 600;
         color: var(--accent-strong);
       }
 
@@ -110,15 +112,13 @@
         text-decoration: none;
         cursor: pointer;
         transition:
-          transform 140ms ease,
           border-color 140ms ease,
           background 140ms ease;
       }
 
       button:hover,
       a.link-pill:hover {
-        transform: translateY(-1px);
-        border-color: rgba(15, 118, 110, 0.35);
+        border-color: var(--accent);
       }
 
       button:focus-visible,
@@ -128,9 +128,9 @@
       }
 
       button[aria-pressed="true"] {
-        background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+        background: var(--accent);
         border-color: transparent;
-        color: #f8fffd;
+        color: #ffffff;
       }
 
       .layout {
@@ -142,7 +142,7 @@
       .panel,
       .calendar-frame {
         border: 1px solid var(--line);
-        border-radius: 1.5rem;
+        border-radius: 0.9rem;
         background: var(--surface);
         box-shadow: var(--shadow);
       }
@@ -154,6 +154,7 @@
 
       #calendar {
         min-height: 780px;
+        scroll-margin-top: 1rem;
       }
 
       .panel {
@@ -173,7 +174,7 @@
 
       .next-event {
         width: 100%;
-        border-radius: 1rem;
+        border-radius: 0.9rem;
         padding: 0.85rem;
         text-align: left;
         background: var(--surface-strong);
@@ -190,7 +191,7 @@
         display: block;
         margin-top: 0.25rem;
         color: var(--muted);
-        font-size: 0.86rem;
+        font-size: 0.85rem;
         line-height: 1.35;
       }
 
@@ -198,7 +199,7 @@
         margin: 0 0 1.25rem;
         padding: 0.85rem;
         border: 1px dashed var(--line);
-        border-radius: 1rem;
+        border-radius: 0.9rem;
         color: var(--muted);
       }
 
@@ -216,7 +217,7 @@
       .detail-card {
         margin-top: 1rem;
         padding: 1rem;
-        border-radius: 1rem;
+        border-radius: 0.9rem;
         background: var(--surface-strong);
         border: 1px solid var(--line);
       }
@@ -269,11 +270,7 @@
         .hero,
         .calendar-frame,
         .panel {
-          border-radius: 1.1rem;
-        }
-
-        .panel {
-          order: -1;
+          border-radius: 0.9rem;
         }
 
         .toolbar {
@@ -299,9 +296,9 @@
   </head>
   <body>
     <div class="shell">
-      <section class="hero">
-        <p class="eyebrow">Family Sports Calendar</p>
+      <section class="hero" aria-label="Public calendar overview">
         <h1>Public calendar viewer</h1>
+        <p class="public-context">Family Sports Calendar</p>
         <p class="lede">
           This is a read-only public calendar generated from the merged feeds. It keeps location details visible,
           but excludes attendees and direct contact information from the published view.
@@ -320,16 +317,16 @@
       </section>
 
       <div class="layout">
-        <section class="calendar-frame">
+        <section class="calendar-frame" aria-label="Calendar">
           <div id="calendar" aria-live="polite"></div>
         </section>
 
         <aside class="panel">
+          <a class="link-pill panel-calendar-link" href="#calendar">Open full calendar</a>
           <h2>Next 5 events</h2>
           <div id="next-events" class="next-events" aria-live="polite">
             <p class="next-event-empty">Loading upcoming events...</p>
           </div>
-          <a class="link-pill panel-calendar-link" href="#calendar">Open full calendar</a>
 
           <h2>Selected event</h2>
           <p class="meta">

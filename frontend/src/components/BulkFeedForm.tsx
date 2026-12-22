@@ -75,10 +75,10 @@ export default function BulkFeedForm({ onSubmit, onCancel }: BulkFeedFormProps) 
         </Button>
       </div>
 
-      <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
+      <div className="text-sm text-slate-600">
         <div className="flex items-start gap-2">
-          <Info className="mt-0.5 h-4 w-4 flex-shrink-0 text-blue-700" />
-          <p className="text-sm text-blue-900">
+          <Info className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary-700" />
+          <p>
             Accepted formats: <strong>Name | URL</strong>, <strong>Name, URL</strong>, or just a URL.
             Webcal links are converted to HTTPS automatically. Links from mobile apps can be pasted here after you copy, text, or email them to yourself.
           </p>
@@ -101,34 +101,10 @@ export default function BulkFeedForm({ onSubmit, onCancel }: BulkFeedFormProps) 
           placeholder={EXAMPLE_INPUT}
           rows={7}
           disabled={submitting}
-          className="w-full rounded-lg border border-slate-300 p-3 font-mono text-sm focus:border-transparent focus:outline-none focus:ring-2 focus:ring-primary-700"
+          className="feed-input w-full rounded-lg border border-slate-300 p-3 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-primary-700"
         />
-        {pasteError && <p className="mt-2 text-sm text-red-700">{pasteError}</p>}
+        {pasteError && <p role="alert" className="mt-2 text-sm text-red-700">{pasteError}</p>}
       </div>
-
-      <details open className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-        <summary className="cursor-pointer text-sm font-semibold text-slate-900">
-          Provider help and examples
-        </summary>
-        <section className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
-          {PROVIDER_GUIDES.map((guide) => (
-            <div key={guide.name} className="rounded-lg border border-slate-200 bg-white p-4">
-              <h3 className="font-semibold text-slate-900">{guide.name}{guide.automation === 'manual' ? ' (manual only)' : ''}</h3>
-              <p className="mt-1 text-sm text-slate-600">{guide.steps}</p>
-              <p className="mt-2 text-xs text-slate-500">{guide.mobileHandoff}</p>
-              <a
-                className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary-700 hover:underline"
-                href={guide.helpUrl}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {guide.linkLabel}
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
-            </div>
-          ))}
-        </section>
-      </details>
 
       {parsed.feeds.length === 0 && parsed.errors.length === 0 && (
         <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">
@@ -198,7 +174,7 @@ export default function BulkFeedForm({ onSubmit, onCancel }: BulkFeedFormProps) 
         </div>
       )}
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="feed-actions-row flex flex-col gap-2 sm:flex-row sm:items-center">
         <Button type="submit" disabled={!canSubmit}>
           <ListPlus className="h-4 w-4" />
           {submitting
@@ -211,6 +187,28 @@ export default function BulkFeedForm({ onSubmit, onCancel }: BulkFeedFormProps) 
           Cancel
         </Button>
       </div>
+
+      <details className="provider-details">
+        <summary>Provider help and examples</summary>
+        <section className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+          {PROVIDER_GUIDES.map((guide) => (
+            <div key={guide.name} className="rounded-lg border border-slate-200 bg-white p-4">
+              <h3 className="font-semibold text-slate-900">{guide.name}{guide.automation === 'manual' ? ' (manual only)' : ''}</h3>
+              <p className="mt-1 text-sm text-slate-600">{guide.steps}</p>
+              <p className="mt-2 text-xs text-slate-500">{guide.mobileHandoff}</p>
+              <a
+                className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary-700 hover:underline"
+                href={guide.helpUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {guide.linkLabel}
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </div>
+          ))}
+        </section>
+      </details>
     </form>
   );
 }

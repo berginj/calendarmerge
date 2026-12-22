@@ -19,11 +19,11 @@ export default function MetricCard({ icon, label, value, trend, status, sublabel
   const getStatusColor = () => {
     switch (status) {
       case 'success':
-        return 'text-green-600';
+        return 'text-green-700';
       case 'warning':
-        return 'text-yellow-600';
+        return 'text-yellow-800';
       case 'error':
-        return 'text-red-600';
+        return 'text-red-700';
       default:
         return 'text-primary-700';
     }

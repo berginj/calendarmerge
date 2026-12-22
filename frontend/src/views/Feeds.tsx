@@ -315,31 +315,28 @@ export default function Feeds({
       {focusedSetup ? (
         <SetupFocusHero />
       ) : (
-        <Card className="border border-primary-100 bg-gradient-to-br from-white to-primary-50/70 shadow-sm">
-          <CardContent className="p-6">
+        <Card className="feed-overview">
+          <CardContent className="feed-overview-content">
             <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
               <div>
-                <p className="text-sm font-semibold uppercase tracking-wide text-primary-700">
-                  Feed Management
-                </p>
-                <h2 className="mt-1 text-2xl font-bold text-slate-950">Calendar feeds</h2>
+                <h2>Calendar feeds</h2>
                 <p className="mt-2 max-w-2xl text-sm text-slate-600">
                   Review {feeds.length} configured calendar feeds. {activeCount} active and {disabledCount} disabled.
                 </p>
               </div>
 
-              <div className="grid grid-cols-3 gap-2 rounded-xl bg-white/75 p-2 text-center shadow-inner">
-                <div className="rounded-lg px-4 py-3">
-                  <p className="text-2xl font-bold text-slate-950">{feeds.length}</p>
-                  <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Total</p>
+              <div className="feed-overview-stats">
+                <div>
+                  <p>{feeds.length}</p>
+                  <p>Total</p>
                 </div>
-                <div className="rounded-lg px-4 py-3">
-                  <p className="text-2xl font-bold text-emerald-700">{activeCount}</p>
-                  <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Active</p>
+                <div>
+                  <p className="text-primary-700">{activeCount}</p>
+                  <p>Active</p>
                 </div>
-                <div className="rounded-lg px-4 py-3">
-                  <p className="text-2xl font-bold text-slate-600">{disabledCount}</p>
-                  <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Disabled</p>
+                <div>
+                  <p>{disabledCount}</p>
+                  <p>Disabled</p>
                 </div>
               </div>
             </div>
@@ -356,6 +353,7 @@ export default function Feeds({
             <input
               type="search"
               placeholder="Search feeds..."
+              aria-label="Search feeds"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-700 focus:border-transparent"
@@ -467,7 +465,7 @@ export default function Feeds({
 
       {/* Error message */}
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-center justify-between">
+        <div role="alert" className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-center justify-between">
           <p className="text-sm text-red-800">{error}</p>
           <button onClick={() => setError(null)} className="text-red-600 hover:text-red-800">
             ×
@@ -475,19 +473,25 @@ export default function Feeds({
         </div>
       )}
 
-      {hasAdminSession && (setupOpen || showForm || setupCompleted) && (
+      {hasAdminSession && (focusedSetup || setupCompleted) && (
         <SetupChecklist completed={setupCompleted} />
       )}
 
       {/* Feed setup form */}
       {showForm && hasAdminSession && (
-        <Card>
+        <Card className="setup-panel">
           <CardContent className="p-6">
             <BulkFeedForm
               onSubmit={handleCreateMany}
               onCancel={() => setShowForm(false)}
             />
-            <FeedImport onDone={() => { setSetupCompleted(true); void onImported?.(); }} />
+            <details className="agent-details mt-6">
+              <summary>
+                Use a browser agent instead (optional)
+                <span>For a trusted agent you authorize yourself; CalendarMerge does not host an agent.</span>
+              </summary>
+              <FeedImport onDone={() => { setSetupCompleted(true); void onImported?.(); }} />
+            </details>
           </CardContent>
         </Card>
       )}
@@ -664,6 +668,8 @@ function FilterChip({
   return (
     <button
       onClick={onClick}
+      aria-pressed={active}
+      aria-label={`${label} ${count}`}
       className={clsx(
         'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium transition-colors',
         active ? (
@@ -704,28 +710,28 @@ function SignedOutSetupLanding({
     'Copy the merged calendar link',
     'Subscribe in Apple Calendar, Google Calendar, or Outlook',
   ];
+  const steps = ['Paste', 'Review', 'Subscribe'];
 
   const providers = ['GameChanger', 'SportsEngine', 'TeamSnap', 'TeamSideline', 'Google Calendar'];
   const hasPublishedCounts = typeof sourceFeedCount === 'number' || typeof mergedEventCount === 'number';
 
   return (
     <>
-      <Card className="border border-primary-100 bg-gradient-to-br from-white to-primary-50/70 shadow-sm">
-        <CardContent className="p-6">
+      <Card className="feed-overview">
+        <CardContent className="feed-overview-content">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(18rem,0.6fr)]">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-wide text-primary-700">Setup</p>
-              <h2 className="mt-1 text-2xl font-bold text-slate-950">Build one family calendar</h2>
+              <h2>Build one family calendar</h2>
               <p className="mt-2 max-w-2xl text-sm text-slate-600">
                 Sign in to add team, school, and personal calendar subscription links. CalendarMerge keeps the
                 published family calendars updated after setup.
               </p>
-              <p className="mt-4 rounded-lg border border-primary-100 bg-white/80 p-3 text-sm font-medium text-slate-800">
+              <p className="mt-4 text-sm font-medium text-primary-800">
                 Sign in above to view existing feeds and continue setup. Feed URLs stay hidden until you are authenticated.
               </p>
             </div>
 
-            <div className="rounded-xl bg-white/80 p-4 shadow-inner">
+            <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Current published calendar</p>
               {hasPublishedCounts ? (
                 <div className="mt-3 grid grid-cols-3 gap-2 text-center">
@@ -750,38 +756,49 @@ function SignedOutSetupLanding({
         </CardContent>
       </Card>
 
-      <Card className="border border-blue-200 bg-blue-50">
+      <Card>
         <CardContent className="p-5">
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,0.7fr)]">
             <div>
-              <h3 className="font-semibold text-blue-950">Setup checklist</h3>
-              <p className="mt-1 text-sm text-blue-900">
-                You can collect links on a phone, then paste them here after signing in.
-              </p>
-              <ol className="mt-4 grid grid-cols-1 gap-2 text-sm text-blue-950 sm:grid-cols-2">
-                {checklist.map((step, index) => (
-                  <li key={step} className="rounded-lg bg-white/80 px-3 py-2">
-                    <span className="mr-1 font-semibold text-blue-700">{index + 1}.</span>{' '}
-                    {step}
-                  </li>
-                ))}
-              </ol>
+              <div className="setup-flow border-b-0">
+                <ol aria-label="Setup steps">
+                  {steps.map((step, index) => (
+                    <li key={step} aria-current={index === 0 ? 'step' : undefined}>
+                      <span aria-hidden="true">{index + 1}</span>{step}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+              <p className="text-sm text-slate-600">You can collect links on a phone, then paste them here after signing in.</p>
+              <details className="provider-details mt-4 border-t-0 pt-0">
+                <summary>Setup checklist</summary>
+                <ol className="mt-3 grid grid-cols-1 gap-2 text-sm text-slate-700 sm:grid-cols-2">
+                  {checklist.map((step, index) => (
+                    <li key={step}>
+                      <span className="mr-1 font-semibold text-primary-700">{index + 1}.</span>{' '}
+                      {step}
+                    </li>
+                  ))}
+                </ol>
+              </details>
             </div>
 
-            <div className="rounded-lg border border-blue-200 bg-white/80 p-4">
-              <h4 className="text-sm font-semibold text-blue-950">Calendar links commonly come from</h4>
-              <ul className="mt-3 space-y-2 text-sm text-blue-900">
-                {providers.map((provider) => (
-                  <li key={provider} className="flex items-center gap-2">
-                    <CheckCircle className="h-4 w-4 flex-shrink-0 text-blue-700" />
-                    {provider}
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-4 text-sm text-blue-900">
-                GameChanger and SportsEngine often expose subscription links inside their mobile experience. Text or
-                email the link to yourself, or open this setup page on the same phone.
-              </p>
+            <div className="border-t border-slate-200 pt-4 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
+              <details className="provider-details border-t-0 pt-0">
+                <summary>Calendar links commonly come from</summary>
+                <ul className="mt-3 space-y-2 text-sm text-slate-700">
+                  {providers.map((provider) => (
+                    <li key={provider} className="flex items-center gap-2">
+                      <CheckCircle className="h-4 w-4 flex-shrink-0 text-primary-700" />
+                      {provider}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-4 text-sm text-slate-600">
+                  GameChanger and SportsEngine often expose subscription links inside their mobile experience. Text or
+                  email the link to yourself, or open this setup page on the same phone.
+                </p>
+              </details>
             </div>
           </div>
         </CardContent>
@@ -792,11 +809,10 @@ function SignedOutSetupLanding({
 
 function SetupFocusHero() {
   return (
-    <Card className="border border-primary-100 bg-gradient-to-br from-white to-primary-50/70 shadow-sm">
-      <CardContent className="p-6">
-        <p className="text-sm font-semibold uppercase tracking-wide text-primary-700">First setup</p>
-        <h2 className="mt-1 text-2xl font-bold text-slate-950">Add your calendar links</h2>
-        <p className="mt-2 max-w-2xl text-sm text-slate-600">
+    <Card className="setup-focus">
+      <CardContent className="setup-focus-content">
+        <h2>Add your calendar links</h2>
+        <p className="max-w-2xl">
           Paste the subscription links from your team, school, and personal calendars below. After saving them,
           run the first refresh and copy the merged family calendar link.
         </p>
@@ -806,7 +822,7 @@ function SetupFocusHero() {
 }
 
 function SetupChecklist({ completed }: { completed: boolean }) {
-  const steps = [
+  const checklist = [
     'Sign in',
     'Get subscription links',
     'Paste links',
@@ -815,33 +831,30 @@ function SetupChecklist({ completed }: { completed: boolean }) {
     'Copy merged calendar link',
     'Subscribe to merged calendar',
   ];
+  const steps = ['Paste', 'Review', 'Subscribe'];
 
   return (
-    <Card className="border border-blue-200 bg-blue-50">
-      <CardContent className="p-5">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div>
-            <h3 className="font-semibold text-blue-950">Setup checklist</h3>
-            <p className="mt-1 text-sm text-blue-900">
-              Collect the calendar subscription links from each team app, paste them here, then subscribe to the merged family calendar.
-            </p>
-          </div>
-          <ol className="grid grid-cols-2 gap-2 text-xs font-medium text-blue-950 sm:grid-cols-3 lg:grid-cols-7">
-            {steps.map((step, index) => (
-              <li key={step} className="rounded-lg bg-white/80 px-3 py-2">
-            <span className="mr-1 text-blue-700">{index + 1}.</span>{' '}
-            {step}
-              </li>
-            ))}
-          </ol>
-        </div>
-        {completed && (
-          <p className="mt-3 text-sm font-medium text-green-800">
-            Calendar feeds are saved. Finish by running a refresh and copying one of the published calendar links.
-          </p>
-        )}
-      </CardContent>
-    </Card>
+    <div className="setup-flow">
+      <ol aria-label="Setup steps">
+        {steps.map((step, index) => (
+          <li key={step} aria-current={index === (completed ? 2 : 0) ? 'step' : undefined}>
+            <span aria-hidden="true">{index + 1}</span>{step}
+          </li>
+        ))}
+      </ol>
+      <details>
+        <summary>Setup checklist</summary>
+        <p className="mt-2">Collect the calendar subscription links from each team app, paste them here, then subscribe to the merged family calendar.</p>
+        <ol>
+          {checklist.map((step) => <li key={step}>{step}</li>)}
+        </ol>
+      </details>
+      {completed && (
+        <p className="w-full text-sm font-medium text-green-800">
+          Calendar feeds are saved. Finish by running a refresh and copying one of the published calendar links.
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -1013,6 +1026,7 @@ function EnhancedFeedCard({
               type="checkbox"
               checked={selected}
               onChange={() => onSelectChange(feed.id)}
+              aria-label={`Select ${feed.name}`}
               className="mt-1.5 h-4 w-4 rounded border-slate-300 text-primary-700 focus:ring-2 focus:ring-primary-700"
             />
 
@@ -1086,7 +1100,7 @@ function EnhancedFeedCard({
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm">
+                <Button variant="ghost" size="sm" aria-label={`Actions for ${feed.name}`}>
                   <MoreVertical className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>

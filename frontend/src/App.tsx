@@ -24,7 +24,7 @@ import Feeds from './views/Feeds';
 import Insights from './views/Insights';
 import Settings from './components/Settings';
 import Button from './components/ui/Button';
-import { LayoutDashboard, Rss, Bell, Settings as SettingsIcon, Menu, HelpCircle, Search, Loader2 } from 'lucide-react';
+import { Calendar, LayoutDashboard, Rss, Bell, Settings as SettingsIcon, Menu, HelpCircle, Search, Loader2 } from 'lucide-react';
 import { clsx } from 'clsx';
 import './App.css';
 
@@ -388,39 +388,44 @@ function App() {
           <ServiceHealthBanner hasAdminSession={hasAdminSession} />
 
           <header className="app-header">
-            <div className="flex items-center justify-between">
-              <div>
-                <h1>Calendar Merge</h1>
-                <p>Manage your calendar feed sources</p>
-                <p className="md:hidden mt-1 text-xs font-semibold uppercase tracking-wide text-slate-400">
-                  {VIEW_LABELS[currentView]}
-                </p>
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="brand-mark" aria-hidden="true"><Calendar /></span>
+                <div>
+                  <h1>Calendar Merge</h1>
+                  <p className="brand-subtitle">Manage your calendar feed sources</p>
+                  <p className="mt-1 text-xs font-semibold text-slate-600 md:hidden">
+                    {VIEW_LABELS[currentView]}
+                  </p>
+                </div>
               </div>
 
               {/* Mobile menu button and shortcuts */}
               <div className="flex items-center gap-2 md:hidden">
                 <button
                   onClick={() => setShowShortcuts(true)}
-                  className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
+                  className="rounded-lg p-2 text-slate-600 transition-colors hover:bg-slate-100"
                   aria-label="Show keyboard shortcuts"
                 >
-                  <HelpCircle className="h-5 w-5 text-slate-600" />
+                  <HelpCircle className="h-5 w-5" />
                 </button>
                 <button
                   onClick={() => setMobileMenuOpen(true)}
-                  className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
+                  className="rounded-lg p-2 text-slate-600 transition-colors hover:bg-slate-100"
                   aria-label="Open navigation menu"
+                  aria-expanded={mobileMenuOpen}
                 >
-                  <Menu className="h-5 w-5 text-slate-600" />
+                  <Menu className="h-5 w-5" />
                 </button>
               </div>
             </div>
 
             {/* Desktop navigation */}
-            <nav className="app-nav">
+            <nav className="app-nav" aria-label="Management">
               <button
                 className={clsx('nav-button', currentView === 'dashboard' && 'active')}
                 onClick={() => handleViewChange('dashboard')}
+                aria-current={currentView === 'dashboard' ? 'page' : undefined}
               >
                 <LayoutDashboard className="h-4 w-4" />
                 Dashboard
@@ -428,6 +433,7 @@ function App() {
               <button
                 className={clsx('nav-button', currentView === 'feeds' && 'active')}
                 onClick={() => handleViewChange('feeds')}
+                aria-current={currentView === 'feeds' ? 'page' : undefined}
               >
                 <Rss className="h-4 w-4" />
                 Feeds
@@ -435,6 +441,7 @@ function App() {
               <button
                 className={clsx('nav-button', currentView === 'insights' && 'active')}
                 onClick={() => handleViewChange('insights')}
+                aria-current={currentView === 'insights' ? 'page' : undefined}
               >
                 <Search className="h-4 w-4" />
                 Insights
@@ -442,6 +449,7 @@ function App() {
               <button
                 className={clsx('nav-button', currentView === 'changes' && 'active')}
                 onClick={() => handleViewChange('changes')}
+                aria-current={currentView === 'changes' ? 'page' : undefined}
               >
                 <Bell className="h-4 w-4" />
                 Changes
@@ -449,6 +457,7 @@ function App() {
               <button
                 className={clsx('nav-button', currentView === 'settings' && 'active')}
                 onClick={() => handleViewChange('settings')}
+                aria-current={currentView === 'settings' ? 'page' : undefined}
               >
                 <SettingsIcon className="h-4 w-4" />
                 Settings
@@ -457,6 +466,7 @@ function App() {
                 onClick={() => setShowShortcuts(true)}
                 className="nav-button"
                 title="Keyboard shortcuts (?)"
+                aria-label="Keyboard shortcuts"
               >
                 <HelpCircle className="h-4 w-4" />
               </button>

@@ -12,6 +12,7 @@ CalendarMerge is not affiliated with GameChanger, TeamSnap, SportsEngine, League
 ## Available Today
 
 - Authenticated React management UI with single and bulk feed entry
+- Paste → Review → Subscribe setup: provider guidance and optional browser-agent import are available without interrupting manual entry
 - Defensive ICS fetching, parsing, merge, duplicate flagging, and games-only filtering
 - Sanitized ICS and Schedule-X JSON publication
 - Healthy, degraded, and failed operational states with last-known-good preservation
@@ -20,7 +21,7 @@ CalendarMerge is not affiliated with GameChanger, TeamSnap, SportsEngine, League
 
 ## Ingest Automation
 
-The **Add Calendars** workflow guides you from sign-in and explicit browser authorization through team collection, review and activation. Use **Copy agent prompt** in-app, then upload a local manifest or choose **Create direct handoff** and **Copy direct handoff instructions**. The generated instructions include the exact staging endpoint and token; you do not need to assemble them or copy an import ID. Review shows ready calendars, warnings requiring acknowledgement, duplicates, invalid links and separately reported unresolved teams. **Add all ready calendars** excludes warnings and problem entries; only selected feeds are activated. [BROWSER_AGENT_INGEST.md](BROWSER_AGENT_INGEST.md) documents the prompt and manifest; [PROVIDER_PILOT_GUIDE.md](PROVIDER_PILOT_GUIDE.md) provides the real-provider pilot checklist and report template. The agent cannot access arbitrary browser sessions; LeagueApps remains manual.
+The **Add Calendars** workflow starts with pasting subscription links and reviewing them before adding. Optional browser-agent import is available under **Use a browser agent instead (optional)**: sign in and explicitly authorize the relevant browser context, then use **Copy agent prompt** in-app, upload a local manifest or choose **Create direct handoff** and **Copy direct handoff instructions**. The generated instructions include the exact staging endpoint and token; you do not need to assemble them or copy an import ID. Review shows ready calendars, warnings requiring acknowledgement, duplicates, invalid links and separately reported unresolved teams. **Add all ready calendars** excludes warnings and problem entries; only selected feeds are activated. [BROWSER_AGENT_INGEST.md](BROWSER_AGENT_INGEST.md) documents the prompt and manifest; [PROVIDER_PILOT_GUIDE.md](PROVIDER_PILOT_GUIDE.md) provides the real-provider pilot checklist and report template. The agent cannot access arbitrary browser sessions; LeagueApps remains manual.
 
 An agent is not hosted by CalendarMerge. Use a browser-enabled agent you trust and explicitly grant it access to the relevant browser context; CalendarMerge does not discover browser sessions on its own.
 

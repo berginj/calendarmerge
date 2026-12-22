@@ -11,12 +11,17 @@ describe('BulkFeedForm', () => {
 
     render(<BulkFeedForm onSubmit={onSubmit} onCancel={vi.fn()} />);
 
-    expect(screen.getByText('GameChanger')).toBeInTheDocument();
-    expect(screen.getByText('SportsEngine')).toBeVisible();
-    expect(screen.getByText('TeamSnap')).toBeInTheDocument();
-    expect(screen.getByText('TeamSideline')).toBeInTheDocument();
-    expect(screen.getByText('Google Calendar')).toBeInTheDocument();
-    expect(screen.getByText(/text or email it to yourself/i)).toBeInTheDocument();
+    const guidance = screen.getByText('Provider help and examples').closest('details');
+    expect(guidance).not.toHaveAttribute('open');
+    expect(screen.getByText('GameChanger').closest('details')).toBe(guidance);
+    await user.click(screen.getByText('Provider help and examples'));
+    expect(guidance).toHaveAttribute('open');
+    expect(screen.getByRole('heading', { name: 'GameChanger' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'SportsEngine' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'TeamSnap' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'TeamSideline' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Google Calendar' })).toBeVisible();
+    expect(screen.getByText(/text or email it to yourself/i)).toBeVisible();
 
     await user.type(
       screen.getByLabelText('Calendar subscription links'),
@@ -52,6 +57,7 @@ describe('BulkFeedForm', () => {
       container.textContent?.indexOf('Provider help and examples') ?? Number.POSITIVE_INFINITY,
     );
     expect(input.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add Calendars' }).compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: /paste from clipboard/i }));
 

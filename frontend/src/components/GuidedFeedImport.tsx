@@ -153,7 +153,7 @@ export default function GuidedFeedImport({ onDone }: { onDone: () => void }) {
   const disabled = busy || Boolean(result && !result.failed.length);
   const instructions = handoff ? handoffInstructions(handoff.token, stageEndpoint()) : '';
 
-  return <section className="space-y-5 rounded-lg border border-slate-200 p-4 sm:p-6" aria-label="Browser agent batch import">
+  return <section className="space-y-5" aria-label="Browser agent batch import">
     <div>
       <h3 className="text-lg font-semibold text-slate-900">Collect all teams in one batch</h3>
       <p className="mt-1 text-sm text-slate-700">Sign in yourself, grant browser access explicitly, then review everything before adding feeds.</p>

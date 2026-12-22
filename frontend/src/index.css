@@ -1,7 +1,6 @@
 @import "tailwindcss";
 
 @theme {
-  /* Primary color scale using Tailwind v4 syntax */
   --color-primary-50: #f0fdfa;
   --color-primary-100: #ccfbf1;
   --color-primary-200: #99f6e4;
@@ -12,6 +11,18 @@
   --color-primary-700: #0f766e;
   --color-primary-800: #115e59;
   --color-primary-900: #134e4a;
+
+  --color-slate-50: #f8f6f1;
+  --color-slate-100: #f0ede6;
+  --color-slate-200: #e5e0d6;
+  --color-slate-300: #d4cdbf;
+  --color-slate-400: #8a8478;
+  --color-slate-500: #68665d;
+  --color-slate-600: #56584f;
+  --color-slate-700: #454b43;
+  --color-slate-800: #353d35;
+  --color-slate-900: #28332d;
+  --color-slate-950: #202b25;
 }
 
 body {
